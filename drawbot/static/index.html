@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>DrawBot — Plotter Control</title>
+    <meta name="description" content="Control your SCARA DrawBot plotter from the browser">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        :root {
+            --bg: #0f0f0f;
+            --surface: #1c1c1e;
+            --surface2: #2c2c2e;
+            --accent: #e94560;
+            --accent-glow: #e9456040;
+            --success: #30d158;
+            --warning: #ffd60a;
+            --danger: #ff453a;
+            --text: #ffffff;
+            --text2: #aeaeb2;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --transition: 200ms ease
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            -webkit-font-smoothing: antialiased
+        }
+
+        a {
+            color: var(--accent);
+            text-decoration: none
+        }
+
+        button {
+            font: inherit;
+            cursor: pointer;
+            border: none;
+            outline: none;
+            transition: all var(--transition)
+        }
+
+        input,
+        select {
+            font: inherit;
+            outline: none
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid #2a2a2e;
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            z-index: 100
+        }
+
+        .header h1 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: .8rem;
+            font-weight: 600;
+            background: var(--surface)
+        }
+
+        .status-pill .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0
+        }
+
+        .main {
+            max-width: 600px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 20px;
+            transition: all var(--transition)
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: .9rem;
+            min-height: 48px;
+            transition: all var(--transition)
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff
+        }
+
+        .btn-primary:hover {
+            background: #d63a52;
+            box-shadow: 0 0 20px var(--accent-glow)
+        }
+
+        .btn-secondary {
+            background: var(--surface2);
+            color: var(--text)
+        }
+
+        .btn-secondary:hover {
+            background: #3a3a3c
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: #000
+        }
+
+        .btn-success:hover {
+            background: #28b84b
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: #fff
+        }
+
+        .btn-danger:hover {
+            background: #e03e34
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            min-height: 36px;
+            font-size: .8rem
+        }
+
+        .btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+            pointer-events: none
+        }
+
+        .btn-icon {
+            width: 48px;
+            height: 48px;
+            padding: 0;
+            font-size: 1.2rem;
+            border-radius: var(--radius-sm);
+            background: var(--surface2);
+            color: var(--text)
+        }
+
+        .btn-icon:hover {
+            background: #3a3a3c
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .input {
+            background: var(--surface2);
+            border: 1px solid #3a3a3c;
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            color: var(--text);
+            width: 100%;
+            min-height: 44px;
+            transition: border var(--transition)
+        }
+
+        .input:focus {
+            border-color: var(--accent)
+        }
+
+        select.input {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23aeaeb2'%3E%3Cpath d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center
+        }
+
+        .help-text {
+            font-size: .78rem;
+            color: var(--text2);
+            margin-top: 6px
+        }
+
+        .drop-zone {
+            border: 2px dashed #3a3a3c;
+            border-radius: var(--radius);
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all var(--transition)
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: var(--accent);
+            background: var(--accent-glow)
+        }
+
+        .drop-zone-label {
+            font-size: .95rem;
+            color: var(--text2)
+        }
+
+        .drop-zone-label strong {
+            color: var(--text)
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--surface2);
+            border-radius: 4px;
+            overflow: hidden
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 4px;
+            transition: width .3s ease
+        }
+
+        .job-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--surface2);
+            border-radius: var(--radius-sm);
+            margin-top: 8px
+        }
+
+        .job-item .name {
+            flex: 1;
+            font-size: .85rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: .7rem;
+            font-weight: 600
+        }
+
+        .badge-waiting {
+            background: #3a3a3c;
+            color: var(--text2)
+        }
+
+        .badge-drawing {
+            background: var(--accent);
+            color: #fff
+        }
+
+        .badge-done {
+            background: var(--success);
+            color: #000
+        }
+
+        .badge-error {
+            background: var(--danger);
+            color: #fff
+        }
+
+        .preview-canvas {
+            width: 100%;
+            aspect-ratio: 1;
+            background: #000;
+            border-radius: var(--radius-sm);
+            display: block
+        }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 12px 0
+        }
+
+        .slider-row input[type=range] {
+            flex: 1;
+            accent-color: var(--accent)
+        }
+
+        .slider-row .val {
+            font-size: .85rem;
+            font-weight: 600;
+            min-width: 40px;
+            text-align: right
+        }
+
+        .jog-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            max-width: 200px;
+            margin: 0 auto
+        }
+
+        .jog-grid .btn-icon {
+            width: 100%;
+            aspect-ratio: 1;
+            font-size: 1.4rem
+        }
+
+        .step-pills {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin: 12px 0
+        }
+
+        .step-pill {
+            padding: 6px 14px;
+            border-radius: 16px;
+            font-size: .78rem;
+            font-weight: 600;
+            background: var(--surface2);
+            color: var(--text2);
+            cursor: pointer;
+            transition: all var(--transition);
+            border: none
+        }
+
+        .step-pill.active {
+            background: var(--accent);
+            color: #fff
+        }
+
+        .collapsible-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            padding: 4px 0;
+            user-select: none
+        }
+
+        .collapsible-header .arrow {
+            transition: transform var(--transition);
+            font-size: .8rem;
+            color: var(--text2)
+        }
+
+        .collapsible-body {
+            overflow: hidden;
+            transition: max-height .3s ease;
+            max-height: 0
+        }
+
+        .collapsible-body.open {
+            max-height: 2000px
+        }
+
+        .serial-log {
+            background: #000;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+            font-size: .75rem;
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .7);
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity var(--transition)
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .modal {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 28px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            transform: scale(.9);
+            transition: transform var(--transition)
+        }
+
+        .modal-overlay.show .modal {
+            transform: scale(1)
+        }
+
+        .modal h2 {
+            font-size: 1.15rem;
+            margin-bottom: 12px
+        }
+
+        .modal p {
+            font-size: .9rem;
+            color: var(--text2);
+            margin-bottom: 20px;
+            line-height: 1.5
+        }
+
+        .done-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .85);
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity var(--transition)
+        }
+
+        .done-overlay.show {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .done-overlay .check {
+            font-size: 4rem;
+            margin-bottom: 16px;
+            animation: pop .4s ease
+        }
+
+        .done-overlay h2 {
+            font-size: 1.5rem;
+            margin-bottom: 8px
+        }
+
+        .done-overlay p {
+            color: var(--text2);
+            margin-bottom: 24px
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(0)
+            }
+
+            50% {
+                transform: scale(1.2)
+            }
+
+            100% {
+                transform: scale(1)
+            }
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--surface2);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin .8s linear infinite;
+            margin: 12px auto
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            font-size: .75rem;
+            color: var(--text2);
+            border-top: 1px solid #2a2a2e
+        }
+
+        .hidden {
+            display: none !important
+        }
+
+        .safety-banner {
+            background: linear-gradient(135deg, #3a1a00, #2a1500);
+            border: 1px solid #ff9500;
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            margin-bottom: 0
+        }
+
+        .safety-banner h3 {
+            color: #ff9500;
+            font-size: .9rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .safety-banner ul {
+            color: var(--text2);
+            font-size: .82rem;
+            line-height: 1.6;
+            padding-left: 20px;
+            margin-bottom: 12px
+        }
+
+        .safety-banner label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: .82rem;
+            color: var(--text2);
+            cursor: pointer
+        }
+
+        .safety-banner input[type=checkbox] {
+            accent-color: var(--accent);
+            width: 16px;
+            height: 16px
+        }
+
+        .vref-note {
+            background: var(--surface2);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            margin-top: 12px;
+            font-size: .78rem;
+            color: var(--text2);
+            line-height: 1.5
+        }
+
+        .vref-note strong {
+            color: var(--warning)
+        }
+
+        .micro-note {
+            background: var(--surface2);
+            border-radius: var(--radius-sm);
+            padding: 10px;
+            margin-top: 12px;
+            font-size: .78rem;
+            color: var(--text2);
+            line-height: 1.5
+        }
+
+        @media(max-width:480px) {
+            .main {
+                padding: 12px
+            }
+
+            .card {
+                padding: 16px
+            }
+
+            .header {
+                padding: 12px 16px
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <div class="header">
+        <h1>✏️ DrawBot</h1>
+        <div class="status-pill" id="statusPill"><span class="dot" id="statusDot"
+                style="background:var(--danger)"></span><span id="statusText">Not Connected</span></div>
+    </div>
+
+    <div class="main">
+
+        <!-- DRV8825 SAFETY BANNER -->
+        <div class="safety-banner" id="safetyBanner">
+            <h3>⚠ Important — Read Before First Use</h3>
+            <ul>
+                <li>Always connect stepper motors <strong style="color:var(--text)">before</strong> powering on.</li>
+                <li>Never unplug motors while the machine is powered.</li>
+                <li>Failure to follow these rules will <strong style="color:var(--danger)">permanently damage</strong>
+                    the DRV8825 drivers.</li>
+            </ul>
+            <label><input type="checkbox" id="safetyAck" onchange="dismissSafety()"> I understand</label>
+        </div>
+
+        <!-- 1. CONNECTION PANEL -->
+        <div class="card" id="connectionCard">
+            <div class="card-title">🔌 Connection</div>
+            <div id="connBody">
+                <div id="connScanning">
+                    <div class="spinner"></div>
+                    <p class="help-text" style="text-align:center;margin-top:8px">Looking for Arduino…</p>
+                </div>
+                <div id="connNotFound" class="hidden" style="text-align:center">
+                    <p style="margin-bottom:12px;color:var(--text2)">Arduino not found. Check the USB cable and try
+                        again.</p>
+                    <button class="btn btn-secondary" onclick="scanPorts()">🔄 Scan Again</button>
+                </div>
+                <div id="connMultiple" class="hidden">
+                    <select class="input" id="portSelect"></select>
+                    <div style="margin-top:10px"><button class="btn btn-primary" style="width:100%"
+                            onclick="connectPort()">Connect</button></div>
+                </div>
+                <div id="connConnected" class="hidden"
+                    style="display:flex;align-items:center;justify-content:space-between">
+                    <span id="connPortName" style="color:var(--success);font-weight:600">✓ Connected to COM3</span>
+                    <a href="#" onclick="disconnectPort();return false" style="font-size:.85rem">Disconnect</a>
+                </div>
+            </div>
+            <div class="vref-note">
+                <strong>⚡ Before first use:</strong> Measure Vref on each driver's trimmer pot (pot center to GND).<br>
+                DRV8825 current limit = Vref × 2. Set to half your motor's rated current for safe operation.
+            </div>
+        </div>
+
+        <!-- 2. UPLOAD & QUEUE -->
+        <div class="card" id="uploadCard">
+            <div class="card-title">📁 Upload & Queue</div>
+            <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                <input type="file" id="fileInput" accept=".svg,.png,.jpg,.jpeg,.gcode,.nc,.txt" style="display:none"
+                    multiple>
+                <p class="drop-zone-label"><strong>Drop an image or file here</strong><br>or tap to browse</p>
+                <p class="help-text" style="margin-top:8px">SVG, PNG, JPG, or GCode files</p>
+            </div>
+            <div id="convertingMsg" class="hidden" style="text-align:center;padding:20px">
+                <div class="spinner"></div>
+                <p class="help-text">Preparing your drawing…</p>
+            </div>
+            <div id="jobQueue"></div>
+            <button class="btn btn-primary hidden" id="drawAllBtn" style="width:100%;margin-top:12px"
+                onclick="drawAll()">▶ Draw All</button>
+        </div>
+
+        <!-- 3. PREVIEW PANEL -->
+        <div class="card hidden" id="previewCard">
+            <div class="card-title">👁 Preview</div>
+            <canvas class="preview-canvas" id="previewCanvas"></canvas>
+            <div class="slider-row">
+                <span style="font-size:.85rem">Drawing size:</span>
+                <input type="range" id="scaleSlider" min="10" max="100" value="80">
+                <span class="val" id="scaleVal">80%</span>
+            </div>
+            <p class="help-text" id="estimateText" style="text-align:center;margin-bottom:12px"></p>
+            <button class="btn btn-primary" style="width:100%" id="startDrawBtn" onclick="startDrawing()">▶ Start
+                Drawing</button>
+            <p style="text-align:center;margin-top:8px"><a href="#" onclick="clearPreview();return false"
+                    style="font-size:.85rem">Choose a different file</a></p>
+        </div>
+
+        <!-- 4. DRAWING PROGRESS -->
+        <div class="card hidden" id="progressCard">
+            <div class="card-title">🖊 Drawing</div>
+            <canvas class="preview-canvas" id="progressCanvas"></canvas>
+            <div class="progress-bar" style="margin-top:12px">
+                <div class="progress-fill" id="progressFill" style="width:0%"></div>
+            </div>
+            <p id="progressText" style="text-align:center;margin-top:8px;font-size:.9rem;font-weight:600">Drawing… 0%
+            </p>
+            <p id="etaText" class="help-text" style="text-align:center"></p>
+            <div class="btn-group" style="justify-content:center;margin-top:16px">
+                <button class="btn btn-secondary" id="pauseBtn" onclick="togglePause()">⏸ Pause</button>
+                <button class="btn btn-danger" id="stopBtn" onclick="confirmStop()">⏹ Stop</button>
+            </div>
+        </div>
+
+        <!-- 5. JOG CONTROLS -->
+        <div class="card" id="jogCard">
+            <div class="collapsible-header" onclick="toggleSection('jog')">
+                <span class="card-title" style="margin:0">🕹 Move the Pen</span>
+                <span class="arrow" id="jogArrow">▼</span>
+            </div>
+            <div class="collapsible-body" id="jogBody">
+                <div style="padding-top:12px">
+                    <div class="step-pills">
+                        <button class="step-pill active" onclick="setStep(1,this)">Fine (1mm)</button>
+                        <button class="step-pill" onclick="setStep(5,this)">Medium (5mm)</button>
+                        <button class="step-pill" onclick="setStep(10,this)">Large (10mm)</button>
+                    </div>
+                    <div class="jog-grid" style="margin:16px auto">
+                        <div></div>
+                        <button class="btn-icon" onclick="jog('Y',1)" title="Move Y+">↑</button>
+                        <div></div>
+                        <button class="btn-icon" onclick="jog('X',-1)" title="Move X-">←</button>
+                        <button class="btn-icon" onclick="jogHome()" title="Go to 0,0"
+                            style="font-size:.7rem;font-weight:700">HOME</button>
+                        <button class="btn-icon" onclick="jog('X',1)" title="Move X+">→</button>
+                        <div></div>
+                        <button class="btn-icon" onclick="jog('Y',-1)" title="Move Y-">↓</button>
+                        <div></div>
+                    </div>
+                    <div class="btn-group" style="justify-content:center">
+                        <button class="btn btn-sm btn-primary" onclick="sendJog('G0 Z-1')">✏️ Pen Down</button>
+                        <button class="btn btn-sm btn-secondary" onclick="sendJog('G0 Z0')">⬆ Pen Up</button>
+                    </div>
+                    <div style="margin-top:12px;text-align:center">
+                        <button class="btn btn-sm btn-secondary" onclick="sendJog('G0 X0 Y0')">Go to Start
+                            Position</button>
+                        <button class="btn btn-sm btn-secondary" style="margin-left:8px" onclick="setOrigin()">Set
+                            Starting Position</button>
+                    </div>
+                    <p class="help-text" style="text-align:center;margin-top:6px">Move the pen to where you want drawing
+                        to begin, then tap "Set Starting Position".</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. ADVANCED PANEL -->
+        <div class="card" id="advancedCard">
+            <div class="collapsible-header" onclick="toggleSection('advanced')">
+                <span class="card-title" style="margin:0">⚙ Advanced</span>
+                <span class="arrow" id="advancedArrow">▼</span>
+            </div>
+            <div class="collapsible-body" id="advancedBody">
+                <div style="padding-top:12px">
+                    <p class="help-text" style="margin-bottom:4px">Live GRBL Status</p>
+                    <div id="rawStatus"
+                        style="font-family:monospace;font-size:.8rem;color:var(--text2);padding:8px;background:var(--surface2);border-radius:6px;min-height:24px;word-break:break-all">
+                        —</div>
+                    <div style="margin-top:12px;display:flex;gap:8px">
+                        <input class="input" id="gcodeInput" placeholder="Enter GCode command…"
+                            onkeydown="if(event.key==='Enter')sendManual()">
+                        <button class="btn btn-sm btn-secondary" onclick="sendManual()">Send</button>
+                    </div>
+                    <p class="help-text" style="margin-top:12px;margin-bottom:4px">Serial Log</p>
+                    <div class="serial-log" id="serialLog">Waiting for connection…</div>
+                    <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+                        <label class="help-text" style="white-space:nowrap">Work area X (mm):</label>
+                        <input class="input" id="workX" type="number" value="200" style="width:80px"
+                            onchange="saveSettings()">
+                        <label class="help-text" style="white-space:nowrap">Y (mm):</label>
+                        <input class="input" id="workY" type="number" value="200" style="width:80px"
+                            onchange="saveSettings()">
+                    </div>
+                    <div class="micro-note">
+                        <strong style="color:var(--text)">Microstepping:</strong> 1/32 (all 3 jumpers inserted on
+                        DRV8825).<br>
+                        If your motors move half the expected distance, check your jumper config.
+                    </div>
+                    <div class="micro-note" style="margin-top:8px">
+                        <strong style="color:var(--text)">Firmware Calibration:</strong> If drawings are distorted, edit
+                        <code>firmware/grbl/scara.h</code> — adjust <code>SCARA_LINKAGE_1</code> (arm 1 length),
+                        <code>SCARA_LINKAGE_2</code> (arm 2 length), and <code>SCARA_OFFSET_X/Y</code> to match your
+                        build.
+                    </div>
+                    <div class="btn-group" style="margin-top:12px">
+                        <button class="btn btn-sm btn-secondary" onclick="clearJobs()">Clear All Jobs</button>
+                        <button class="btn btn-sm btn-danger" onclick="confirmReset()">Reset Machine</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">DrawBot • Running locally on your computer</div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+        <div class="modal">
+            <h2 id="modalTitle">Alert</h2>
+            <p id="modalMsg">Something happened.</p>
+            <div class="btn-group" style="justify-content:center" id="modalActions"></div>
+        </div>
+    </div>
+
+    <!-- DONE OVERLAY -->
+    <div class="done-overlay" id="doneOverlay">
+        <div class="check">✓</div>
+        <h2>Done!</h2>
+        <p>Your drawing is complete.</p>
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="closeDone();clearPreview()">Draw Another</button>
+            <button class="btn btn-secondary" onclick="closeDone();startDrawing()">Draw Same Again</button>
+        </div>
+    </div>
+
+    <script>
+        // ─── Global State ────────────────────────────────────────────────────────
+        let ws = null, connected = false, jogStep = 1;
+        let jobs = JSON.parse(localStorage.getItem('drawbot_jobs') || '[]');
+        let currentJobIndex = -1, currentGCode = [], scaleFactor = 80;
+        let workArea = { x: parseInt(localStorage.getItem('drawbot_wx') || '200'), y: parseInt(localStorage.getItem('drawbot_wy') || '200') };
+        let statusPollTimer = null, logLines = [];
+
+        // ─── Utilities ───────────────────────────────────────────────────────────
+        const $ = id => document.getElementById(id);
+        function show(id) { $(id).classList.remove('hidden') } function hide(id) { $(id).classList.add('hidden') }
+        function saveSettings() { workArea.x = parseInt($('workX').value) || 200; workArea.y = parseInt($('workY').value) || 200; localStorage.setItem('drawbot_wx', workArea.x); localStorage.setItem('drawbot_wy', workArea.y) }
+        function saveJobs() { const s = jobs.map(j => ({ name: j.name, type: j.type, status: j.status })); localStorage.setItem('drawbot_jobs', JSON.stringify(s)) }
+        function addLog(msg) { const t = new Date().toLocaleTimeString(); logLines.push(t + ' ' + msg); if (logLines.length > 100) logLines.shift(); const el = $('serialLog'); el.textContent = logLines.join('\n'); el.scrollTop = el.scrollHeight }
+
+        // ─── SCARA Line Segmentation ─────────────────────────────────────────────
+        // CRITICAL: GRBL-SCARA computes inverse kinematics only at endpoints.
+        // A long straight G1 move becomes a curved arc because the SCARA arms
+        // sweep through joint-space between the two IK solutions.
+        // The CarrasTec repo explicitly warns: break lines into ≤10mm segments.
+        // See: https://github.com/CarrasTec/DrawBot README
+        const SCARA_MAX_SEG_MM = 10;
+        function scaraSegment(x1, y1, x2, y2, feed) {
+            const dx = x2 - x1, dy = y2 - y1;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist <= SCARA_MAX_SEG_MM) return [`G1 X${x2.toFixed(2)} Y${y2.toFixed(2)} F${feed}`];
+            const segs = Math.ceil(dist / SCARA_MAX_SEG_MM);
+            const lines = [];
+            for (let s = 1; s <= segs; s++) {
+                const t = s / segs;
+                const sx = x1 + dx * t, sy = y1 + dy * t;
+                lines.push(`G1 X${sx.toFixed(2)} Y${sy.toFixed(2)} F${feed}`);
+            }
+            return lines;
+        }
+
+        // ─── Modal ───────────────────────────────────────────────────────────────
+        function showModal(title, msg, actions) { $('modalTitle').textContent = title; $('modalMsg').textContent = msg; const a = $('modalActions'); a.innerHTML = ''; actions.forEach(b => { const btn = document.createElement('button'); btn.className = 'btn ' + (b.cls || 'btn-secondary'); btn.textContent = b.text; btn.onclick = () => { closeModal(); if (b.fn) b.fn() }; a.appendChild(btn) }); $('modalOverlay').classList.add('show') }
+        function closeModal() { $('modalOverlay').classList.remove('show') }
+        function closeDone() { $('doneOverlay').classList.remove('show') }
+
+        // ─── Status ──────────────────────────────────────────────────────────────
+        function updateStatusPill(state, label) { const d = $('statusDot'), t = $('statusText'); t.textContent = label; const c = { ready: 'var(--success)', drawing: 'var(--warning)', paused: 'var(--warning)', alarm: 'var(--danger)', disconnected: 'var(--danger)' }; d.style.background = c[state] || 'var(--danger)' }
+        function pollStatus() { if (!connected) return; fetch('/status').then(r => r.ok ? r.text() : null).then(t => { if (!t) return; $('rawStatus').textContent = t; if (t.startsWith('<')) { const m = t.match(/^<(\w+)/); if (m) { const s = m[1].toLowerCase(); if (s === 'idle') updateStatusPill('ready', 'Ready'); else if (s === 'run') updateStatusPill('drawing', 'Drawing…'); else if (s === 'hold') updateStatusPill('paused', 'Paused'); else if (s === 'alarm') updateStatusPill('alarm', 'Alarm') } } }).catch(() => { }) }
+
+        // ─── Connection ──────────────────────────────────────────────────────────
+        function scanPorts() { show('connScanning'); hide('connNotFound'); hide('connMultiple'); hide('connConnected'); fetch('/ports').then(r => r.json()).then(d => { hide('connScanning'); if (!d.ports || d.ports.length === 0) { show('connNotFound') } else if (d.ports.length === 1 || d.suggested) { const port = d.suggested || d.ports[0].device; doConnect(port) } else { const sel = $('portSelect'); sel.innerHTML = ''; d.ports.forEach(p => { const o = document.createElement('option'); o.value = p.device; o.textContent = p.description || p.device; sel.appendChild(o) }); show('connMultiple') } }).catch(() => { hide('connScanning'); show('connNotFound') }) }
+        function connectPort() { const p = $('portSelect').value; if (p) doConnect(p) }
+        function doConnect(port) { fetch('/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ port }) }).then(r => r.json()).then(d => { if (d.error) { showModal('Connection Error', d.error, [{ text: 'OK' }]); show('connNotFound'); return } connected = true; hide('connScanning'); hide('connNotFound'); hide('connMultiple'); show('connConnected'); $('connPortName').textContent = '✓ Connected to ' + d.port; updateStatusPill('ready', 'Ready'); connectWS(); if (!statusPollTimer) statusPollTimer = setInterval(pollStatus, 500) }).catch(e => { showModal('Connection Error', 'Could not connect: ' + e.message, [{ text: 'OK' }]) }) }
+        function disconnectPort() { fetch('/disconnect'); connected = false; if (ws) { ws.close(); ws = null } updateStatusPill('disconnected', 'Not Connected'); hide('connConnected'); show('connNotFound'); clearInterval(statusPollTimer); statusPollTimer = null }
+        function connectWS() { if (ws) ws.close(); ws = new WebSocket('ws://' + location.host + '/ws'); ws.onopen = () => addLog('WebSocket connected'); ws.onmessage = e => { const m = e.data; addLog('← ' + m); if (m.startsWith('status:')) $('rawStatus').textContent = m.slice(7); else if (m.startsWith('alarm:')) { updateStatusPill('alarm', 'Alarm'); showModal('Machine Alarm', m.slice(6) + '\nCheck that the pen isn\'t stuck or past its range.', [{ text: 'Reset Machine', cls: 'btn-danger', fn: () => ws.send('CMD:RESET') }, { text: 'Cancel' }]) } else if (m.startsWith('grbl:')) addLog('GRBL: ' + m.slice(5)); if (sender && sender.waitingForOk) sender.handleResponse(m) }; ws.onclose = () => { addLog('WebSocket closed'); if (connected) { connected = false; updateStatusPill('disconnected', 'Not Connected'); showModal('Connection Lost', 'Lost connection to DrawBot server. Is the Python script still running?', [{ text: 'Reconnect', cls: 'btn-primary', fn: scanPorts }]) } }; ws.onerror = () => addLog('WebSocket error') }
+
+        // ─── File Input & Drop ───────────────────────────────────────────────────
+        $('dropZone').addEventListener('dragover', e => { e.preventDefault(); $('dropZone').classList.add('dragover') });
+        $('dropZone').addEventListener('dragleave', () => $('dropZone').classList.remove('dragover'));
+        $('dropZone').addEventListener('drop', e => { e.preventDefault(); $('dropZone').classList.remove('dragover'); handleFiles(e.dataTransfer.files) });
+        $('fileInput').addEventListener('change', e => handleFiles(e.target.files));
+        function handleFiles(files) { for (const f of files) processFile(f) }
+
+        async function processFile(file) { show('convertingMsg'); try { let gcode; const ext = file.name.split('.').pop().toLowerCase(); if (['gcode', 'nc', 'txt'].includes(ext)) { gcode = await readTextFile(file); gcode = processGCodeFile(gcode) } else if (ext === 'svg') { const text = await readTextFile(file); gcode = convertSVG(text) } else if (['png', 'jpg', 'jpeg'].includes(ext)) { gcode = await convertImage(file) } else { throw new Error('Unsupported file type') } jobs.push({ name: file.name, type: ext, status: 'waiting', gcode }); saveJobs(); renderQueue(); hide('convertingMsg') } catch (e) { hide('convertingMsg'); showModal('Conversion Failed', 'Couldn\'t prepare that file for drawing. Try a simpler image, or export as SVG from your design app.', [{ text: 'Try Another File' }]) } }
+        function readTextFile(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsText(f) }) }
+
+        // ─── GCode File Processing ───────────────────────────────────────────────
+        function processGCodeFile(text) { const lines = text.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith(';')); const dangerous = lines.some(l => /^G2[89]\b/.test(l)); if (dangerous) { return new Promise(res => { showModal('Warning', 'This file contains homing commands (G28/G29) that could damage your DrawBot. Remove them before continuing.', [{ text: 'Cancel' }, { text: 'Strip & Continue', cls: 'btn-primary', fn: () => res(lines.filter(l => !/^G2[89]\b/.test(l))) }]) }) } return lines }
+
+        // ─── SCARA Line Segmentation ─────────────────────────────────────────────
+        // SCARA robots interpolate in joint space, not Cartesian.
+        // Long straight lines in Cartesian become curves unless broken into
+        // small segments (≤10mm). See CarrasTec/DrawBot README.
+        const SCARA_MAX_SEG = 10; // mm max segment length
+        function scaraSegment(x1, y1, x2, y2, feed) {
+            const dx = x2 - x1, dy = y2 - y1;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist <= SCARA_MAX_SEG) {
+                return [`G1 X${x2.toFixed(2)} Y${y2.toFixed(2)} F${feed}`];
+            }
+            const steps = Math.ceil(dist / SCARA_MAX_SEG);
+            const lines = [];
+            for (let s = 1; s <= steps; s++) {
+                const t = s / steps;
+                const nx = x1 + dx * t, ny = y1 + dy * t;
+                lines.push(`G1 X${nx.toFixed(2)} Y${ny.toFixed(2)} F${feed}`);
+            }
+            return lines;
+        }
+
+        // ─── Image → GCode (Edge Detection) ─────────────────────────────────────
+        function convertImage(file) {
+            return new Promise((res, rej) => {
+                const img = new Image(); img.onload = () => {
+                    try {
+                        const maxDim = 400; let w = img.width, h = img.height; if (w > maxDim || h > maxDim) { const s = maxDim / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s) } const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h); const id = ctx.getImageData(0, 0, w, h); const grey = new Float32Array(w * h); for (let i = 0; i < w * h; i++)grey[i] = (id.data[i * 4] * .299 + id.data[i * 4 + 1] * .587 + id.data[i * 4 + 2] * .114) / 255;
+                        // Sobel edge detection
+                        const edges = new Float32Array(w * h); for (let y = 1; y < h - 1; y++)for (let x = 1; x < w - 1; x++) { const gx = -grey[(y - 1) * w + x - 1] + grey[(y - 1) * w + x + 1] - 2 * grey[y * w + x - 1] + 2 * grey[y * w + x + 1] - grey[(y + 1) * w + x - 1] + grey[(y + 1) * w + x + 1]; const gy = -grey[(y - 1) * w + x - 1] - 2 * grey[(y - 1) * w + x] + grey[(y - 1) * w + x + 1] + grey[(y + 1) * w + x - 1] + 2 * grey[(y + 1) * w + x] - grey[(y + 1) * w + x + 1]; edges[y * w + x] = Math.sqrt(gx * gx + gy * gy) }
+                        // Threshold
+                        const threshold = 0.3; const bin = new Uint8Array(w * h); for (let i = 0; i < w * h; i++)bin[i] = edges[i] > threshold ? 1 : 0;
+                        // Trace polylines
+                        const visited = new Uint8Array(w * h); const polylines = []; const dirs = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+                        for (let y = 1; y < h - 1; y++)for (let x = 1; x < w - 1; x++) { if (bin[y * w + x] && !visited[y * w + x]) { const pl = []; let cx = x, cy = y; while (true) { visited[cy * w + cx] = 1; pl.push([cx, cy]); let found = false; for (const [dy, dx] of dirs) { const nx = cx + dx, ny = cy + dy; if (nx >= 0 && nx < w && ny >= 0 && ny < h && bin[ny * w + nx] && !visited[ny * w + nx]) { cx = nx; cy = ny; found = true; break } } if (!found) break } if (pl.length >= 5) polylines.push(pl) } }
+                        // Convert to GCode
+                        const sf = (scaleFactor / 100); const scaleX = (workArea.x * sf) / w; const scaleY = (workArea.y * sf) / h; const scale = Math.min(scaleX, scaleY); const offX = (workArea.x - w * scale) / 2; const offY = (workArea.y - h * scale) / 2;
+                        const gc = ['G90', 'G21']; let prevX = 0, prevY = 0; polylines.forEach(pl => { gc.push('G0 Z0'); const sx = pl[0][0] * scale + offX, sy = pl[0][1] * scale + offY; gc.push(`G0 X${sx.toFixed(2)} Y${sy.toFixed(2)}`); gc.push('G0 Z-1'); prevX = sx; prevY = sy; for (let i = 1; i < pl.length; i++) { const nx = pl[i][0] * scale + offX, ny = pl[i][1] * scale + offY; gc.push(...scaraSegment(prevX, prevY, nx, ny, 800)); prevX = nx; prevY = ny; } }); gc.push('G0 Z0'); gc.push('G0 X0 Y0');
+                        res(gc)
+                    } catch (e) { rej(e) }
+                }; img.onerror = rej; img.src = URL.createObjectURL(file)
+            })
+        }
+
+        // ─── SVG → GCode ────────────────────────────────────────────────────────
+        function convertSVG(text) {
+            const parser = new DOMParser(); const doc = parser.parseFromString(text, 'image/svg+xml'); const paths = [];
+            function getTransform(el) { const t = el.getAttribute('transform'); if (!t) return null; const m = t.match(/translate\(\s*([\d.-]+)[\s,]+([\d.-]+)\s*\)/); if (m) return { tx: parseFloat(m[1]), ty: parseFloat(m[2]) }; return null }
+            function applyTx(pts, el) { const t = getTransform(el); if (t) return pts.map(([x, y]) => [x + t.tx, y + t.ty]); return pts }
+            function bezier(p0, p1, p2, p3, n = 20) { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; const x = u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0]; const y = u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]; pts.push([x, y]) } return pts }
+            function qbezier(p0, p1, p2, n = 20) { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; const x = u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0]; const y = u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]; pts.push([x, y]) } return pts }
+            function arcToPts(cx, cy, rx, ry, startAngle, dAngle, n = 20) { const pts = []; for (let i = 0; i <= n; i++) { const a = startAngle + dAngle * (i / n); pts.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]) } return pts }
+            function parsePath(d) {
+                const pts = []; const segs = d.match(/[MmLlHhVvCcSsQqTtAaZz][^MmLlHhVvCcSsQqTtAaZz]*/g); if (!segs) return []; let x = 0, y = 0, sx = 0, sy = 0, lcp = [0, 0];
+                segs.forEach(seg => {
+                    const cmd = seg[0]; const nums = (seg.slice(1).match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) || []).map(Number); let i = 0;
+                    switch (cmd) {
+                        case 'M': x = nums[0]; y = nums[1]; pts.push([x, y]); sx = x; sy = y; i = 2; while (i < nums.length) { x = nums[i++]; y = nums[i++]; pts.push([x, y]) } break;
+                        case 'm': x += nums[0]; y += nums[1]; pts.push([x, y]); sx = x; sy = y; i = 2; while (i < nums.length) { x += nums[i++]; y += nums[i++]; pts.push([x, y]) } break;
+                        case 'L': while (i < nums.length) { x = nums[i++]; y = nums[i++]; pts.push([x, y]) } break;
+                        case 'l': while (i < nums.length) { x += nums[i++]; y += nums[i++]; pts.push([x, y]) } break;
+                        case 'H': while (i < nums.length) { x = nums[i++]; pts.push([x, y]) } break;
+                        case 'h': while (i < nums.length) { x += nums[i++]; pts.push([x, y]) } break;
+                        case 'V': while (i < nums.length) { y = nums[i++]; pts.push([x, y]) } break;
+                        case 'v': while (i < nums.length) { y += nums[i++]; pts.push([x, y]) } break;
+                        case 'C': while (i + 5 < nums.length || i + 5 === nums.length) { const pts2 = bezier([x, y], [nums[i], nums[i + 1]], [nums[i + 2], nums[i + 3]], [nums[i + 4], nums[i + 5]]); lcp = [nums[i + 2], nums[i + 3]]; x = nums[i + 4]; y = nums[i + 5]; pts.push(...pts2); i += 6 } break;
+                        case 'c': while (i + 5 < nums.length || i + 5 === nums.length) { const pts2 = bezier([x, y], [x + nums[i], y + nums[i + 1]], [x + nums[i + 2], y + nums[i + 3]], [x + nums[i + 4], y + nums[i + 5]]); lcp = [x + nums[i + 2], y + nums[i + 3]]; x += nums[i + 4]; y += nums[i + 5]; pts.push(...pts2); i += 6 } break;
+                        case 'S': while (i + 3 < nums.length || i + 3 === nums.length) { const cp1 = [2 * x - lcp[0], 2 * y - lcp[1]]; const pts2 = bezier([x, y], cp1, [nums[i], nums[i + 1]], [nums[i + 2], nums[i + 3]]); lcp = [nums[i], nums[i + 1]]; x = nums[i + 2]; y = nums[i + 3]; pts.push(...pts2); i += 4 } break;
+                        case 's': while (i + 3 < nums.length || i + 3 === nums.length) { const cp1 = [2 * x - lcp[0], 2 * y - lcp[1]]; const pts2 = bezier([x, y], cp1, [x + nums[i], y + nums[i + 1]], [x + nums[i + 2], y + nums[i + 3]]); lcp = [x + nums[i], y + nums[i + 1]]; x += nums[i + 2]; y += nums[i + 3]; pts.push(...pts2); i += 4 } break;
+                        case 'Q': while (i + 3 < nums.length || i + 3 === nums.length) { const pts2 = qbezier([x, y], [nums[i], nums[i + 1]], [nums[i + 2], nums[i + 3]]); lcp = [nums[i], nums[i + 1]]; x = nums[i + 2]; y = nums[i + 3]; pts.push(...pts2); i += 4 } break;
+                        case 'q': while (i + 3 < nums.length || i + 3 === nums.length) { const pts2 = qbezier([x, y], [x + nums[i], y + nums[i + 1]], [x + nums[i + 2], y + nums[i + 3]]); lcp = [x + nums[i], y + nums[i + 1]]; x += nums[i + 2]; y += nums[i + 3]; pts.push(...pts2); i += 4 } break;
+                        case 'Z': case 'z': x = sx; y = sy; pts.push([x, y]); break;
+                        default: break
+                    }
+                }); return pts
+            }
+            // Process SVG elements
+            const elems = doc.querySelectorAll('path,line,rect,circle,ellipse,polyline,polygon'); let allPaths = [];
+            elems.forEach(el => {
+                let pts = []; const tag = el.tagName.toLowerCase(); if (tag === 'path') { const d = el.getAttribute('d'); if (d) pts = parsePath(d) } else if (tag === 'line') { pts = [[+el.getAttribute('x1'), +el.getAttribute('y1')], [+el.getAttribute('x2'), +el.getAttribute('y2')]] } else if (tag === 'rect') { const rx = +el.getAttribute('x') || 0, ry = +el.getAttribute('y') || 0, rw = +el.getAttribute('width'), rh = +el.getAttribute('height'); pts = [[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh], [rx, ry]] } else if (tag === 'circle') { const cx = +el.getAttribute('cx'), cy = +el.getAttribute('cy'), r = +el.getAttribute('r'); pts = arcToPts(cx, cy, r, r, 0, Math.PI * 2, 40) } else if (tag === 'ellipse') { const cx = +el.getAttribute('cx'), cy = +el.getAttribute('cy'), rx = +el.getAttribute('rx'), ry = +el.getAttribute('ry'); pts = arcToPts(cx, cy, rx, ry, 0, Math.PI * 2, 40) } else if (tag === 'polyline' || tag === 'polygon') { const raw = el.getAttribute('points'); if (raw) { const nums = raw.trim().split(/[\s,]+/).map(Number); for (let i = 0; i < nums.length - 1; i += 2)pts.push([nums[i], nums[i + 1]]); if (tag === 'polygon' && pts.length) pts.push([...pts[0]]) } }
+                pts = applyTx(pts, el); if (pts.length > 1) allPaths.push(pts)
+            });
+            // Compute bounding box and scale
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity; allPaths.forEach(p => p.forEach(([x, y]) => { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y }));
+            const svgW = maxX - minX || 1, svgH = maxY - minY || 1; const sf = scaleFactor / 100; const sc = Math.min((workArea.x * sf) / svgW, (workArea.y * sf) / svgH); const offX = (workArea.x - svgW * sc) / 2; const offY = (workArea.y - svgH * sc) / 2;
+            const gc = ['G90', 'G21']; allPaths.forEach(pts => { gc.push('G0 Z0'); const tx = v => (((v[0] - minX) * sc) + offX); const ty = v => (((v[1] - minY) * sc) + offY); gc.push(`G0 X${tx(pts[0]).toFixed(2)} Y${ty(pts[0]).toFixed(2)}`); gc.push('G0 Z-1'); let prevX = tx(pts[0]), prevY = ty(pts[0]); for (let i = 1; i < pts.length; i++) { const nx = tx(pts[i]), ny = ty(pts[i]); gc.push(...scaraSegment(prevX, prevY, nx, ny, 800)); prevX = nx; prevY = ny; } }); gc.push('G0 Z0'); gc.push('G0 X0 Y0'); return gc
+        }
+
+        // ─── Queue ───────────────────────────────────────────────────────────────
+        function renderQueue() { const q = $('jobQueue'); q.innerHTML = ''; if (!jobs.length) { hide('drawAllBtn'); return } jobs.forEach((j, i) => { const d = document.createElement('div'); d.className = 'job-item'; const bcls = { waiting: 'badge-waiting', drawing: 'badge-drawing', done: 'badge-done', error: 'badge-error' }[j.status] || 'badge-waiting'; d.innerHTML = `<span style="font-size:1.2rem">${{ svg: '🖼', png: '🖼', jpg: '🖼', jpeg: '🖼', gcode: '📄', nc: '📄', txt: '📄' }[j.type] || '📄'}</span><span class="name">${j.name}</span><span class="badge ${bcls}">${j.status}</span><button class="btn-icon" style="width:32px;height:32px;font-size:.8rem" onclick="removeJob(${i})">✕</button>`; q.appendChild(d) }); show('drawAllBtn'); $('drawAllBtn').disabled = !connected || jobs.some(j => j.status === 'drawing') }
+        function removeJob(i) { jobs.splice(i, 1); saveJobs(); renderQueue() }
+        function clearJobs() { jobs = []; saveJobs(); renderQueue(); clearPreview() }
+
+        // ─── Preview ─────────────────────────────────────────────────────────────
+        function showPreview(gcode) { currentGCode = gcode; show('previewCard'); renderPreviewCanvas($('previewCanvas'), gcode); const dist = calcDistance(gcode); const mins = Math.ceil(dist / 800); $('estimateText').textContent = `Estimated drawing time: about ${mins} minute${mins !== 1 ? 's' : ''}`; $('startDrawBtn').disabled = !connected }
+        function clearPreview() { hide('previewCard'); hide('progressCard'); currentGCode = [] }
+        function renderPreviewCanvas(canvas, gcode, highlightIdx = -1) {
+            const dpr = window.devicePixelRatio || 1; const rect = canvas.getBoundingClientRect(); canvas.width = rect.width * dpr; canvas.height = rect.height * dpr; const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, rect.width, rect.height);
+            const pts = parseGCodeToSegments(gcode); if (!pts.length) return;
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity; pts.forEach(s => { [s.x1, s.x2].forEach(v => { if (v < minX) minX = v; if (v > maxX) maxX = v });[s.y1, s.y2].forEach(v => { if (v < minY) minY = v; if (v > maxY) maxY = v }) });
+            const pw = maxX - minX || 1, ph = maxY - minY || 1; const pad = 20; const sc = Math.min((rect.width - pad * 2) / pw, (rect.height - pad * 2) / ph); const ox = (rect.width - pw * sc) / 2; const oy = (rect.height - ph * sc) / 2; const tx = v => (v - minX) * sc + ox; const ty = v => (v - minY) * sc + oy;
+            pts.forEach((s, i) => { ctx.beginPath(); ctx.moveTo(tx(s.x1), ty(s.y1)); ctx.lineTo(tx(s.x2), ty(s.y2)); if (s.penDown) { if (i === highlightIdx) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5 } else { ctx.strokeStyle = 'var(--accent, #e94560)'; ctx.lineWidth = 1.2 } } else { ctx.strokeStyle = '#333'; ctx.lineWidth = 0.5; ctx.setLineDash([4, 4]) } ctx.stroke(); ctx.setLineDash([]) });
+            // First and last points
+            if (pts.length) { ctx.beginPath(); ctx.arc(tx(pts[0].x1), ty(pts[0].y1), 4, 0, Math.PI * 2); ctx.fillStyle = '#30d158'; ctx.fill(); const last = pts[pts.length - 1]; ctx.beginPath(); ctx.arc(tx(last.x2), ty(last.y2), 4, 0, Math.PI * 2); ctx.fillStyle = '#ff453a'; ctx.fill() }
+        }
+        function parseGCodeToSegments(gcode) { const segs = []; let x = 0, y = 0, pen = false; gcode.forEach(line => { const l = line.toUpperCase().trim(); const xm = l.match(/X([-\d.]+)/); const ym = l.match(/Y([-\d.]+)/); const zm = l.match(/Z([-\d.]+)/); if (zm) { pen = parseFloat(zm[1]) < 0 } if (xm || ym) { const nx = xm ? parseFloat(xm[1]) : x; const ny = ym ? parseFloat(ym[1]) : y; segs.push({ x1: x, y1: y, x2: nx, y2: ny, penDown: pen }); x = nx; y = ny } }); return segs }
+        function calcDistance(gcode) { let d = 0, x = 0, y = 0, pen = false; gcode.forEach(l => { const u = l.toUpperCase(); const zm = u.match(/Z([-\d.]+)/); if (zm) pen = parseFloat(zm[1]) < 0; const xm = u.match(/X([-\d.]+)/); const ym = u.match(/Y([-\d.]+)/); if (xm || ym) { const nx = xm ? parseFloat(xm[1]) : x; const ny = ym ? parseFloat(ym[1]) : y; if (pen) d += Math.sqrt((nx - x) ** 2 + (ny - y) ** 2); x = nx; y = ny } }); return d }
+        $('scaleSlider').addEventListener('input', e => { scaleFactor = parseInt(e.target.value); $('scaleVal').textContent = scaleFactor + '%'; if (currentGCode.length) { rescaleAndPreview() } });
+        function rescaleAndPreview() {/* Re-conversion would be needed; for now just update display */showPreview(currentGCode) }
+
+        // ─── GCode Sender ────────────────────────────────────────────────────────
+        let sender = null;
+        class GCodeSender {
+            constructor(ws) { this.ws = ws; this.queue = []; this.running = false; this.paused = false; this.sentCount = 0; this.totalCount = 0; this.waitingForOk = false; this.resolveOk = null; this.timeout = null; this.startTime = 0 }
+            load(lines) { this.queue = [...lines]; this.totalCount = lines.length; this.sentCount = 0 }
+            async start() { this.running = true; this.startTime = Date.now(); while (this.queue.length > 0 && this.running) { if (this.paused) { await new Promise(r => setTimeout(r, 100)); continue } const line = this.queue.shift(); try { await this.sendLine(line) } catch (e) { this.running = false; showModal('Error', 'Machine error: ' + e.message, [{ text: 'OK' }]); return } this.sentCount++; updateProgress(this.sentCount, this.totalCount, this.startTime) } if (this.running) onJobComplete() }
+            sendLine(line) { return new Promise((resolve, reject) => { this.resolveOk = resolve; this.waitingForOk = true; this.ws.send(line); addLog('→ ' + line); this.timeout = setTimeout(() => { this.waitingForOk = false; reject(new Error('timeout — machine not responding')) }, 15000) }) }
+            handleResponse(msg) { if ((msg.startsWith('ok') || msg.startsWith('error')) && this.waitingForOk) { clearTimeout(this.timeout); this.waitingForOk = false; if (this.resolveOk) this.resolveOk() } if (msg.startsWith('alarm')) { this.running = false } }
+            pause() { this.paused = true; if (ws) ws.send('CMD:!') }
+            resume() { this.paused = false; if (ws) ws.send('CMD:~') }
+            stop() { this.running = false; this.queue = []; if (ws) ws.send('CMD:RESET') }
+        }
+
+        function updateProgress(sent, total, startTime) { const pct = Math.round(sent / total * 100); $('progressFill').style.width = pct + '%'; $('progressText').textContent = `Drawing… ${pct}%`; const elapsed = (Date.now() - startTime) / 1000; const rate = sent / elapsed; const remaining = Math.ceil((total - sent) / rate); if (remaining > 60) $('etaText').textContent = `About ${Math.ceil(remaining / 60)} min remaining`; else $('etaText').textContent = `About ${remaining}s remaining` }
+
+        function startDrawing() { if (!currentGCode.length) return; hide('previewCard'); show('progressCard'); sender = new GCodeSender(ws); sender.load(currentGCode); renderPreviewCanvas($('progressCanvas'), currentGCode); $('pauseBtn').textContent = '⏸ Pause'; sender.start().catch(e => showModal('Error', e.message, [{ text: 'OK' }])) }
+        function togglePause() { if (!sender) return; if (sender.paused) { sender.resume(); $('pauseBtn').textContent = '⏸ Pause'; updateStatusPill('drawing', 'Drawing…') } else { sender.pause(); $('pauseBtn').textContent = '▶ Resume'; updateStatusPill('paused', 'Paused') } }
+        function confirmStop() { showModal('Stop Drawing?', 'Stop drawing? The pen will stay where it is.', [{ text: 'Keep Drawing' }, { text: 'Stop', cls: 'btn-danger', fn: () => { if (sender) sender.stop(); hide('progressCard'); show('previewCard'); updateStatusPill('ready', 'Ready') } }]) }
+        function onJobComplete() { hide('progressCard'); $('doneOverlay').classList.add('show'); updateStatusPill('ready', 'Ready'); if (currentJobIndex >= 0 && jobs[currentJobIndex]) { jobs[currentJobIndex].status = 'done'; saveJobs(); renderQueue() } }
+        function drawAll() { currentJobIndex = 0; drawNextJob() }
+        function drawNextJob() { if (currentJobIndex >= jobs.length) { currentJobIndex = -1; return } const j = jobs[currentJobIndex]; if (!j.gcode || j.status === 'done') { currentJobIndex++; drawNextJob(); return } j.status = 'drawing'; saveJobs(); renderQueue(); currentGCode = j.gcode; showPreview(j.gcode); startDrawing() }
+
+        // ─── Jog Controls ────────────────────────────────────────────────────────
+        function setStep(s, btn) { jogStep = s; document.querySelectorAll('.step-pill').forEach(p => p.classList.remove('active')); btn.classList.add('active') }
+        function jog(axis, dir) { const d = jogStep * dir; sendJog(`G91\nG0 ${axis}${d}\nG90`) }
+        function sendJog(cmd) { if (!ws || ws.readyState !== 1) return; cmd.split('\n').forEach(l => ws.send(l.trim())); addLog('Jog: ' + cmd.replace(/\n/g, ' ')) }
+        function jogHome() { sendJog('G0 X0 Y0') }
+        function setOrigin() { sendJog('G92 X0 Y0'); showModal('Origin Set', 'Starting position has been set to current pen location.', [{ text: 'OK' }]) }
+        function confirmReset() { showModal('Reset Machine?', 'This will send a soft reset to GRBL. Continue?', [{ text: 'Cancel' }, { text: 'Reset', cls: 'btn-danger', fn: () => { if (ws) ws.send('CMD:RESET'); addLog('Sent RESET') } }]) }
+
+        // ─── Collapsible Sections ────────────────────────────────────────────────
+        function toggleSection(name) { const body = $(name + 'Body'); const arrow = $(name + 'Arrow'); body.classList.toggle('open'); arrow.style.transform = body.classList.contains('open') ? 'rotate(180deg)' : '' }
+
+        // ─── Manual GCode ────────────────────────────────────────────────────────
+        function sendManual() { const v = $('gcodeInput').value.trim(); if (!v || !ws) return; ws.send(v); addLog('Manual: ' + v); $('gcodeInput').value = '' }
+
+        // ─── Safety Banner ────────────────────────────────────────────────────────
+        function dismissSafety() { if ($('safetyAck').checked) { localStorage.setItem('drawbot_safety_ack', '1'); $('safetyBanner').style.display = 'none' } }
+
+        // ─── Init ────────────────────────────────────────────────────────────────
+        if (localStorage.getItem('drawbot_safety_ack') === '1') $('safetyBanner').style.display = 'none';
+        $('workX').value = workArea.x; $('workY').value = workArea.y;
+        renderQueue(); scanPorts();
+    </script>
+</body>
+
+</html>
